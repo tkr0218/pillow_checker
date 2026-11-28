@@ -105,6 +105,22 @@ test("第二弾：あとから選び直しても、すでに咲いた花は変�
   assert.deepEqual(summary(L.computeAll(new Date(2026, 10, 20, 23))), before);
 });
 
+test("両方：両方を選んでいる間は、第一弾と第二弾の両方から咲く", () => {
+  const L = load();
+  v2User(L, "2026-12-01", 365, [{ at: "2026-11-30T00:00:00.000Z", s: 0 }]);
+  const bl = L.computeAll(new Date(2027, 10, 30, 23)).blooms;
+  assert.ok(bl.every(b => b.series === 0));
+  assert.ok(bl.some(b => L.seriesOf(b.sp) === 1) && bl.some(b => L.seriesOf(b.sp) === 2), "片方の弾しか咲いていない");
+});
+
+test("両方：あとから両方に切り替えても、すでに咲いた花は変わらない", () => {
+  const L = load();
+  v2User(L, "2026-12-01", 30, [{ at: "2026-11-30T00:00:00.000Z", s: 2 }]);
+  const before = summary(L.computeAll(new Date(2026, 11, 30, 23)));
+  L.state.settings.seriesLog.push({ at: "2026-12-31T00:00:00.000Z", s: 0 });
+  assert.deepEqual(summary(L.computeAll(new Date(2026, 11, 30, 23))), before);
+});
+
 test("第二弾：v2 より前は第二弾を選んでいても第一弾の花が咲く", () => {
   const L = load(); fillYear(L);
   L.state.settings = { ...L.state.settings, seriesLog: [{ at: "2026-01-01T00:00:00.000Z", s: 2 }] };

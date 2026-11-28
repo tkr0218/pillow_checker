@@ -216,7 +216,7 @@ img{max-width:100%}
       <span class="grow" id="grow"></span>
       <span class="luck" id="luck" hidden>3日以上連続中：★3・★4が出やすい状態</span>
     </div>
-    <div class="pick" role="group" aria-labelledby="pick-l"><span id="pick-l">次に咲かせる花</span><button type="button" data-s="1">第一弾</button><button type="button" data-s="2">第二弾</button></div>
+    <div class="pick" role="group" aria-labelledby="pick-l"><span id="pick-l">次に咲かせる花</span><button type="button" data-s="1">第一弾</button><button type="button" data-s="2">第二弾</button><button type="button" data-s="0">両方</button></div>
   </section>
 
   <section aria-labelledby="h-today">
@@ -228,7 +228,7 @@ img{max-width:100%}
   <section aria-labelledby="h-garden">
     <h2 id="h-garden">咲いた花 <span class="count" id="garden-n"></span></h2>
     <div class="garden" id="garden"></div>
-    <p class="hint">記録4回で1本目が咲き、その後は6回ごとに咲きます。予定を全部飲めなかった日があった場合、いま育てている花はそのままで、その次の花が4回で咲きます。種類は咲いたときに決まり、そのとき「次に咲かせる花」で選んでいる弾（第一弾・第二弾）の中から咲きます。前日まで3日以上連続していると★3・★4が少し出やすくなり、★3以上が9本続けて出なかった場合、次は★3以上になります。</p>
+    <p class="hint">記録4回で1本目が咲き、その後は6回ごとに咲きます。予定を全部飲めなかった日があった場合、いま育てている花はそのままで、その次の花が4回で咲きます。種類は咲いたときに決まり、そのとき「次に咲かせる花」で選んでいる弾の中から咲きます。「両方」を選ぶと、第一弾と第二弾をあわせた中から咲きます。前日まで3日以上連続していると★3・★4が少し出やすくなり、★3以上が9本続けて出なかった場合、次は★3以上になります。</p>
   </section>
 
   <section aria-labelledby="h-zukan">
@@ -469,6 +469,7 @@ img{max-width:100%}
   const slotsFor = k => scheduleFor(k).slots;
   const isDone = k => { const rec = state.days[k]; return !!rec && slotsFor(k).every(s => rec[s.id]); };
   // 「次に咲かせる花」の選択。[{ at: ISO 時刻, s: 1|2 }] を追記していく。咲いた瞬間に有効な選択でその花の弾が決まる
+  // s: 1 = 第一弾、2 = 第二弾、0 = 両方
   const seriesAt = iso => { let s = 1; for (const e of state.settings.seriesLog || []) if (e.at <= iso) s = e.s; return s; };
   const firstUseDay = () => Object.keys(state.days).filter(k => Object.values(state.days[k]).some(Boolean)).sort()[0];
   // 予定を変更：今日の版があれば置き換え、なければ今日からの版を足す
@@ -535,7 +536,7 @@ img{max-width:100%}
     const recent = prev.slice(-(rs.pity - 1));
     const pity = recent.length === rs.pity - 1 && recent.every(b => b.sp.r < 3);
     if (pity && rar < 3) rar = 3;
-    const inVersion = s => (s.v || 1) <= rs.v && rs.v < retiredIn(s.id) && seriesOf(s) === series;
+    const inVersion = s => (s.v || 1) <= rs.v && rs.v < retiredIn(s.id) && (series === 0 || seriesOf(s) === series);
     let pool = SPECIES.filter(s => inVersion(s) && s.r === rar && (!s.months || s.months.includes(month)));
     if (!pool.length) pool = SPECIES.filter(s => inVersion(s) && s.r === rar && !s.months);
     const owned = new Set(prev.map(b => b.sp.id));
@@ -951,7 +952,7 @@ img{max-width:100%}
     if (seriesAt(nowIso) === n) return;
     state.settings.seriesLog = [...(state.settings.seriesLog || []), { at: nowIso, s: n }];
     persistSettings(); render();
-    toast(`次に咲く花から、第${n === 1 ? "一" : "二"}弾の花が咲きます`);
+    toast(n === 0 ? "次に咲く花から、第一弾と第二弾のどちらかの花が咲きます" : `次に咲く花から、第${n === 1 ? "一" : "二"}弾の花が咲きます`);
   });
 
   // filters
